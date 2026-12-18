@@ -14,6 +14,10 @@ assessments, interview prep, job applications, timetable, XP/badges, reminders �
    - `supabase/migrations/0003_seed.sql` (badge definitions + the seed function that gives each new account the 6-month roadmap, both projects, timetable, goals and reminder rows)
    - `supabase/migrations/0004_grants.sql` (table privileges for the `authenticated` role — without this you get "permission denied for table …")
 
+   - `supabase/migrations/0005_topic_concepts.sql` (concepts learned under a roadmap topic)
+   - `supabase/migrations/0006_english_topics.sql` (English speaking skills topics)
+   - `supabase/migrations/0007_foundation_phase.sql` (**December 2026 Foundation Phase**: technologies, concepts, daily log, carry-over to January)
+
    (Or with the Supabase CLI: `supabase link` then `supabase db push`.)
 3. **Project Settings → API Keys**: copy the **Project URL** and the **publishable key** (`sb_publishable_…`; the legacy `anon` key also works).
    Never use the `secret` / `service_role` key in this app — it isn't needed.

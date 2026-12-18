@@ -163,6 +163,7 @@ export async function saveProfile(input: { display_name: string; target_ctc_lpa:
 }
 
 const OWNED_TABLES = [
+  "foundation_logs", "foundation_concepts", "foundation_technologies",
   "user_achievements", "timetable_completions", "timetable_slots", "revision_schedules", "dsa_problems", "project_tasks", "projects",
   "learning_topics", "learning_months", "daily_logs", "weekly_assessments", "interview_questions", "mock_interviews",
   "job_applications", "company_preferences", "study_goals", "notification_preferences",
@@ -175,6 +176,7 @@ export async function deleteMyData(confirm: string, reseed: boolean): Promise<Ac
     const { supabase, user } = await ctx();
     for (const t of OWNED_TABLES) {
       const { error } = await supabase.from(t).delete().eq("user_id", user.id);
+      if (error?.code === "PGRST205" || error?.code === "42P01") continue; // table not created yet (migration not run)
       if (error) return { ok: false as const, error: `Failed clearing ${t}: ${dbError(error)}` };
     }
     if (reseed) {
@@ -215,5 +217,18 @@ export async function deleteConcept(id: string): Promise<ActionResult> {
     if (error) return { ok: false as const, error: dbError(error) };
     refresh();
     return { ok: true as const };
+  });
+}
+
+/** Copies unfinished December concepts into January 2027 as roadmap topics. The December records are left untouched. */
+export async function carryToJanuary(ids: string[]): Promise<ActionResult & { moved?: number }> {
+  return guard(async () => {
+    if (!Array.isArray(ids) || !ids.length) return { ok: false as const, error: "Select at least one concept." };
+    if (ids.length > 500 || ids.some((i) => typeof i !== "string")) return { ok: false as const, error: "Too many concepts selected." };
+    const { supabase } = await ctx();
+    const { data, error } = await supabase.rpc("carry_concepts_to_january", { concept_ids: ids });
+    if (error) return { ok: false as const, error: dbError(error) };
+    refresh();
+    return { ok: true as const, moved: Number(data) };
   });
 }

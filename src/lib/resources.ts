@@ -19,6 +19,7 @@ export interface Field {
   hint?: string;
   full?: boolean; // span both columns in the form
   hidden?: boolean; // not rendered in the form (set programmatically)
+  dependsOn?: string; // multiselect with optionsKey: only show options whose `group` equals this field's value
 }
 
 export interface Quick {
@@ -45,6 +46,7 @@ export interface Resource {
   validate?: (d: Record<string, unknown>) => string | null;
   beforeSave?: (d: Record<string, unknown>) => Record<string, unknown>;
   paths: string[]; // routes to revalidate
+  deleteNote?: string; // extra sentence in the delete confirmation
 }
 
 const opt = (s: string) => s.split("|");
@@ -55,6 +57,7 @@ export const TOPIC_CATEGORIES = ["Python","DSA","Databases","Backend","Kafka","D
 export const DAILY_ACTIVITIES = ["DSA practice","Technical concept learning","Hands-on coding","Project development","Revision","Interview preparation"];
 export const JOB_STATUSES = ["Interested","To Apply","Applied","Assessment","Technical Interview","HR Interview","Offer","Rejected","On Hold"];
 export const TOPIC_STATUSES = ["Not Started","In Progress","Completed","Needs Revision"];
+export const FOUNDATION_STATUSES = ["Not Started","Learning","Practiced","Completed","Needs Revision"];
 
 const f = (name: string, label: string, type: FieldType, extra: Partial<Field> = {}): Field => ({ name, label, type, ...extra });
 
@@ -292,6 +295,76 @@ export const RESOURCES: Record<string, Resource> = {
       f("sort_order", "Order", "number", { min: 0, max: 100, default: 0 }),
     ],
   },
+
+  /* ───────── December Foundation Phase ───────── */
+  ftechs: {
+    key: "ftechs", table: "foundation_technologies", label: "technology", plural: "Technologies",
+    titleField: "name", badges: ["is_custom_label"], meta: ["roadmap_category"], searchFields: ["name", "description"], filters: [],
+    sorts: [{ label: "Order", field: "sort_order", asc: true }, { label: "Name", field: "name", asc: true }],
+    paths: ["/foundation"], deleteNote: "All of its concepts are deleted too. Daily-log entries are kept.",
+    fields: [
+      f("name", "Technology name", "text", { required: true, full: true }),
+      f("description", "Description", "textarea", { full: true }),
+      f("roadmap_category", "Roadmap category", "text", { suggest: TOPIC_CATEGORIES, hint: "Category used if a concept is carried into January." }),
+      f("is_custom", "Custom", "boolean", { default: true, hidden: true }),
+      f("sort_order", "Order", "number", { min: 0, max: 1000, default: 100, hidden: true }),
+    ],
+  },
+
+  fconcepts: {
+    key: "fconcepts", table: "foundation_concepts", label: "concept", plural: "Concepts",
+    titleField: "name", badges: ["status", "confidence", "carried_label"],
+    meta: ["technology_id", "study_hours", "start_date", "completion_date"],
+    searchFields: ["name", "description", "impl_notes"],
+    filters: [{ field: "technology_id", label: "Technology" }, { field: "status", label: "Status" }],
+    sorts: [{ label: "Track order", field: "sort_key", asc: true }, { label: "Name", field: "name", asc: true }, { label: "Most hours", field: "study_hours", asc: false }, { label: "Recently completed", field: "completion_date", asc: false }],
+    paths: ["/foundation"],
+    fields: [
+      f("name", "Concept name", "text", { required: true, full: true }),
+      f("technology_id", "Technology", "select", { optionsKey: "technologies", required: true }),
+      f("status", "Status", "select", { options: FOUNDATION_STATUSES, default: "Not Started" }),
+      f("description", "Description", "textarea", { full: true }),
+      f("start_date", "Date started", "date", { nullable: true }),
+      f("completion_date", "Date completed", "date", { nullable: true }),
+      f("study_hours", "Study hours", "number", { min: 0, max: 1000, step: 0.5, default: 0 }),
+      f("confidence", "Confidence (1–5)", "rating", { min: 1, max: 5, nullable: true }),
+      f("resource_url", "Learning resource URL", "url", { full: true }),
+      f("impl_notes", "Practical implementation notes", "textarea", { full: true }),
+      f("is_custom", "Custom", "boolean", { default: true, hidden: true }),
+      f("sort_order", "Order", "number", { min: 0, max: 10000, default: 1000, hidden: true }),
+    ],
+    validate: (d) => (d.start_date && d.completion_date && String(d.completion_date) < String(d.start_date) ? "Completion date can't be before the start date." : null),
+    beforeSave: (d) => {
+      const out = { ...d };
+      const started = out.status !== "Not Started";
+      if (started && !out.start_date) out.start_date = todayIST();
+      if (out.status === "Completed" && !out.completion_date) out.completion_date = todayIST();
+      if ((out.status === "Not Started" || out.status === "Learning") && out.completion_date) out.completion_date = null;
+      return out;
+    },
+    quick: {
+      start: { label: "Start learning", tone: "primary", when: (r) => r.status === "Not Started", patch: (r, t) => ({ status: "Learning", start_date: r.start_date ?? t }) },
+      practiced: { label: "Mark practiced", tone: "primary", when: (r) => r.status === "Learning", patch: () => ({ status: "Practiced" }) },
+      complete: { label: "Mark complete", tone: "success", when: (r) => r.status === "Learning" || r.status === "Practiced" || r.status === "Needs Revision", patch: (r, t) => ({ status: "Completed", start_date: r.start_date ?? t, completion_date: t }) },
+      reopen: { label: "Needs revision", tone: "warning", when: (r) => r.status === "Completed", patch: () => ({ status: "Needs Revision", completion_date: null }) },
+    },
+  },
+
+  flogs: {
+    key: "flogs", table: "foundation_logs", label: "study entry", plural: "Study entries",
+    titleField: "log_date", badges: [], meta: ["technology_id", "duration_minutes", "concept_ids"],
+    searchFields: ["practical_work", "notes", "technology_name", "concept_names"], filters: [{ field: "technology_id", label: "Technology" }],
+    sorts: [{ label: "Newest first", field: "log_date", asc: false }, { label: "Oldest first", field: "log_date", asc: true }, { label: "Longest", field: "duration_minutes", asc: false }],
+    paths: ["/foundation"],
+    fields: [
+      f("log_date", "Date", "date", { required: true, default: "today" }),
+      f("technology_id", "Technology studied", "select", { optionsKey: "technologies", required: true }),
+      f("concept_ids", "Concepts covered", "multiselect", { optionsKey: "concepts", dependsOn: "technology_id", full: true }),
+      f("duration_minutes", "Study duration (minutes)", "number", { min: 0, max: 1440, step: 5, default: 60 }),
+      f("practical_work", "Practical work completed", "textarea", { full: true }),
+      f("notes", "Notes and doubts", "textarea", { full: true }),
+    ],
+  },
 };
 
 /* ───────── schema builder (shared by client form + server action) ───────── */
@@ -334,8 +407,11 @@ function fieldSchema(fl: Field): z.ZodType {
         (v) => (Array.isArray(v) ? v : String(v ?? "").split("\n")),
         z.array(z.string().trim().max(1000)).transform((a) => a.filter(Boolean)).pipe(z.array(z.string()).max(60)),
       );
-    case "multiselect":
-      return z.array(z.enum(fl.options as [string, ...string[]])).default([]);
+    case "multiselect": {
+      const list = (v: unknown) => (Array.isArray(v) ? v : typeof v === "string" && v ? [v] : []);
+      const item = fl.options ? z.enum(fl.options as [string, ...string[]]) : z.string().regex(UUID_RE, "Invalid selection");
+      return z.preprocess(list, z.array(item).max(200));
+    }
     case "uuid":
       return z.string().regex(UUID_RE, "Invalid id");
   }
@@ -385,7 +461,7 @@ export function toFormValues(res: Resource, row?: Record<string, unknown> | null
 export const valueTone = (v: unknown): string => {
   const s = String(v);
   if (["Completed", "Easy", "Beginner", "Offer", "Interview Ready", "Mastered", "Dream", "true"].includes(s)) return "success";
-  if (["In Progress", "Scheduled", "Applied", "High", "Revised", "Partially Ready", "daily", "weekly", "monthly"].includes(s)) return "primary";
+  if (["In Progress", "Learning", "Practiced", "Scheduled", "Applied", "High", "Revised", "Partially Ready", "daily", "weekly", "monthly"].includes(s)) return "primary";
   if (["Needs Revision", "Medium", "Intermediate", "Pending", "On Hold", "Assessment"].includes(s)) return "warning";
   if (["Hard", "Advanced", "Rejected", "Not Ready"].includes(s)) return "danger";
   return "neutral";

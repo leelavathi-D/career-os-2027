@@ -22,7 +22,10 @@ function display(fl: Field | undefined, v: unknown, optionSets: OptionSets): Rea
     case "time": return formatTime(String(v));
     case "boolean": return v ? "Yes" : "No";
     case "lines": return (v as string[]).length ? (v as string[]).join(", ") : "—";
-    case "multiselect": return (v as string[]).join(", ") || "—";
+    case "multiselect": {
+      const labels = (v as string[]).map((x) => (fl.optionsKey ? optionSets[fl.optionsKey]?.find((o) => o.value === x)?.label : x)).filter(Boolean);
+      return labels.length ? labels.join(", ") : "—";
+    }
     case "rating": return `${v}/5`;
     case "url": return <a href={String(v)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">Open <ExternalLink className="h-3 w-3" /></a>;
     case "select":
@@ -147,7 +150,7 @@ export function ResourceManager({ resourceKey, rows: rawRows, optionSets = {}, o
                           const v = r[b];
                           if (v == null || v === "") return null;
                           const fl = fieldMap[b];
-                          const text = fl?.type === "boolean" ? (v ? "Solved" : "Unsolved") : fl?.type === "rating" ? `Confidence ${v}/5` : String(v);
+                          const text = fl?.type === "boolean" ? (v ? "Solved" : "Unsolved") : fl?.type === "rating" ? `Confidence ${v}/5` : fl?.optionsKey ? optionSets[fl.optionsKey]?.find((o) => o.value === v)?.label ?? String(v) : String(v);
                           return <Badge key={b} tone={fl?.type === "boolean" ? (v ? "success" : "neutral") : valueTone(v)}>{text}</Badge>;
                         })}
                       </div>
@@ -223,7 +226,7 @@ export function ResourceManager({ resourceKey, rows: rawRows, optionSets = {}, o
       <RecordDialog resourceKey={resourceKey} open={creating} onClose={() => setCreating(false)} optionSets={optionSets} overrides={overrides} />
       <RecordDialog resourceKey={resourceKey} open={!!editing} onClose={() => setEditing(null)} row={editing} optionSets={optionSets} />
       <ConfirmDialog open={!!deleting} title={`Delete ${res.label}?`} loading={busy}
-        message={`"${deleting ? String(deleting[res.titleField]) : ""}" will be permanently deleted. This can't be undone.`}
+        message={`"${deleting ? String(deleting[res.titleField]) : ""}" will be permanently deleted. ${res.deleteNote ? res.deleteNote + " " : ""}This can't be undone.`}
         onClose={() => setDeleting(null)}
         onConfirm={() => { const d = deleting!; run(() => deleteRecord(resourceKey, d.id), `${res.label[0].toUpperCase() + res.label.slice(1)} deleted`); setDeleting(null); }} />
     </div>

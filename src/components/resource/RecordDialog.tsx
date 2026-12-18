@@ -7,7 +7,33 @@ import { Dialog, Button, Input, Textarea, Select, Field, useToast } from "@/comp
 import { RESOURCES, buildSchema, toFormValues, type Field as F } from "@/lib/resources";
 import { saveRecord } from "@/app/actions";
 
-export type OptionSets = Record<string, { value: string; label: string }[]>;
+export type OptionSets = Record<string, { value: string; label: string; group?: string }[]>;
+
+/** Checkbox group whose options come from the page (and can be limited to the chosen parent, e.g. concepts of one technology). */
+function DynamicChecks({ fl, form, optionSets }: { fl: F; form: ReturnType<typeof useForm<Record<string, unknown>>>; optionSets: OptionSets }) {
+  const parent = fl.dependsOn ? (form.watch(fl.dependsOn) as string) : "";
+  const all = optionSets[fl.optionsKey ?? ""] ?? [];
+  const options = fl.dependsOn ? all.filter((o) => o.group === parent) : all;
+  const raw = form.watch(fl.name);
+  const value = React.useMemo(() => (Array.isArray(raw) ? (raw as string[]) : []), [raw]);
+  // Drop picks that no longer belong to the chosen parent.
+  React.useEffect(() => {
+    const valid = value.filter((v) => options.some((o) => o.value === v));
+    if (valid.length !== value.length) form.setValue(fl.name, valid, { shouldDirty: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parent]);
+  if (!options.length) return <p className="rounded-xl border border-dashed px-3 py-3 text-sm text-muted-foreground">{fl.dependsOn && !parent ? "Choose a technology first." : "No concepts yet for this technology."}</p>;
+  const toggle = (v: string) => form.setValue(fl.name, value.includes(v) ? value.filter((x) => x !== v) : [...value, v], { shouldDirty: true });
+  return (
+    <div className="grid max-h-56 gap-2 overflow-y-auto sm:grid-cols-2" role="group" aria-label={fl.label}>
+      {options.map((o) => (
+        <label key={o.value} className="flex min-h-11 items-center gap-3 rounded-xl border px-3 text-sm">
+          <input type="checkbox" checked={value.includes(o.value)} onChange={() => toggle(o.value)} className="h-5 w-5 shrink-0 accent-[var(--primary)]" /> <span>{o.label}</span>
+        </label>
+      ))}
+    </div>
+  );
+}
 
 function Control({ fl, form, optionSets, error }: { fl: F; form: ReturnType<typeof useForm<Record<string, unknown>>>; optionSets: OptionSets; error?: string }) {
   const id = `f-${fl.name}`;
@@ -51,6 +77,7 @@ function Control({ fl, form, optionSets, error }: { fl: F; form: ReturnType<type
       );
       break;
     case "multiselect":
+      if (fl.optionsKey) { control = <DynamicChecks fl={fl} form={form} optionSets={optionSets} />; break; }
       control = (
         <div className="grid gap-2 sm:grid-cols-2" role="group" aria-labelledby={`${id}-label`}>
           {fl.options!.map((o) => (
