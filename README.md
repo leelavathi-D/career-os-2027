@@ -12,6 +12,7 @@ assessments, interview prep, job applications, timetable, XP/badges, reminders �
    - `supabase/migrations/0001_schema.sql` (tables, constraints, indexes, spaced-revision trigger)
    - `supabase/migrations/0002_rls.sql` (Row Level Security on every user-owned table)
    - `supabase/migrations/0003_seed.sql` (badge definitions + the seed function that gives each new account the 6-month roadmap, both projects, timetable, goals and reminder rows)
+   - `supabase/migrations/0004_grants.sql` (table privileges for the `authenticated` role — without this you get "permission denied for table …")
 
    (Or with the Supabase CLI: `supabase link` then `supabase db push`.)
 3. **Project Settings → API Keys**: copy the **Project URL** and the **publishable key** (`sb_publishable_…`; the legacy `anon` key also works).

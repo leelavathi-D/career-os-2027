@@ -1,4 +1,5 @@
 import { AuthForm } from "@/components/AuthForm";
+import { AuthLinkError } from "@/components/AuthLinkError";
 import { login } from "../actions";
 
 export const metadata = { title: "Log in" };
@@ -8,7 +9,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
   return (
     <>
       <h2 className="mb-4 text-lg font-semibold">Welcome back</h2>
-      {error === "link" && <p role="alert" className="mb-4 rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger">That link is invalid or has expired. Please try again.</p>}
+      <AuthLinkError serverError={error === "link"} />
       <AuthForm kind="login" action={login} />
     </>
   );
