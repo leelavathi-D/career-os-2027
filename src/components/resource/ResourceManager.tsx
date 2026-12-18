@@ -3,6 +3,8 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Search, Pencil, Trash2, ChevronDown, ExternalLink, ChevronLeft, ChevronRight, Inbox } from "lucide-react";
 import { Badge, Button, Card, ConfirmDialog, EmptyState, Input, Select, useToast } from "@/components/ui";
+import { ConceptList, type Concept } from "./ConceptList";
+import type { DayConcept } from "@/components/DailyConcepts";
 import { RecordDialog, type OptionSets } from "./RecordDialog";
 import { RESOURCES, valueTone, type Field } from "@/lib/resources";
 import { deleteRecord, quickAction } from "@/app/actions";
@@ -36,9 +38,9 @@ function display(fl: Field | undefined, v: unknown, optionSets: OptionSets): Rea
   }
 }
 
-export function ResourceManager({ resourceKey, rows: rawRows, optionSets = {}, overrides, addLabel, emptyTitle, emptyHint, pageSize = PAGE }: {
+export function ResourceManager({ resourceKey, rows: rawRows, optionSets = {}, overrides, addLabel, emptyTitle, emptyHint, pageSize = PAGE, concepts, dayConcepts }: {
   resourceKey: string; rows: Record<string, any>[]; // eslint-disable-line @typescript-eslint/no-explicit-any
-   optionSets?: OptionSets; overrides?: Record<string, unknown>; addLabel?: string; emptyTitle?: string; emptyHint?: string; pageSize?: number;
+   optionSets?: OptionSets; overrides?: Record<string, unknown>; addLabel?: string; emptyTitle?: string; emptyHint?: string; pageSize?: number; concepts?: Concept[]; dayConcepts?: DayConcept[];
 }) {
   const res = RESOURCES[resourceKey];
   const rows = rawRows as Row[];
@@ -162,7 +164,7 @@ export function ResourceManager({ resourceKey, rows: rawRows, optionSets = {}, o
                     <div className="flex shrink-0 items-center gap-0.5">
                       <Button variant="ghost" size="icon" aria-label={`Edit ${String(r[res.titleField])}`} onClick={() => setEditing(r)}><Pencil className="h-4 w-4" /></Button>
                       <Button variant="ghost" size="icon" aria-label={`Delete ${String(r[res.titleField])}`} onClick={() => setDeleting(r)}><Trash2 className="h-4 w-4" /></Button>
-                      <ChevronDown className={cn("h-4 w-4 text-muted-foreground transition", expanded && "rotate-180")} aria-hidden />
+                      <Button variant="ghost" size="icon" aria-label={expanded ? "Collapse details" : "Expand details"} aria-expanded={expanded} onClick={() => setOpen(expanded ? null : r.id)}><ChevronDown className={cn("h-4 w-4 text-muted-foreground transition", expanded && "rotate-180")} aria-hidden /></Button>
                     </div>
                   </div>
                   {quick.length > 0 && (
@@ -191,6 +193,16 @@ export function ResourceManager({ resourceKey, rows: rawRows, optionSets = {}, o
                       })}
                     </dl>
                   )}
+                  {expanded && dayConcepts && (() => {
+                    const dc = dayConcepts.filter((c) => c.day === r.log_date);
+                    return (
+                      <div className="mt-3 border-t pt-3">
+                        <p className="text-xs font-medium text-muted-foreground">Concepts learned ({dc.length})</p>
+                        {dc.length ? <ul className="mt-1.5 space-y-1 text-sm">{dc.map((c) => <li key={c.id}><span className="text-muted-foreground">{c.topic_name} · </span>{c.title}</li>)}</ul> : <p className="mt-1 text-sm">—</p>}
+                      </div>
+                    );
+                  })()}
+                  {expanded && concepts && <div className="mt-3 border-t pt-3"><ConceptList topicId={r.id} concepts={concepts.filter((c) => c.topic_id === r.id)} /></div>}
                 </Card>
               </li>
             );

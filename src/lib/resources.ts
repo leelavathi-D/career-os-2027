@@ -51,7 +51,7 @@ const opt = (s: string) => s.split("|");
 
 export const DSA_TOPICS = ["Arrays","Strings","Hashing","Two pointers","Sliding window","Binary search","Sorting","Linked lists","Stacks","Queues","Trees","Binary search trees","Heaps","Graphs","Recursion","Backtracking","Dynamic programming","Greedy algorithms"];
 export const INTERVIEW_CATEGORIES = ["DSA","Python","JavaScript","Backend","SQL","Database design","Kafka","Docker","Microservices","System design","AWS","AI and LLMs","Project explanations","HR questions"];
-export const TOPIC_CATEGORIES = ["Python","DSA","Databases","Backend","Kafka","Distributed Systems","DevOps & Cloud","AWS","System Design","Fundamentals","AI & LLMs","Interview Prep","Career","Tools","JavaScript","General"];
+export const TOPIC_CATEGORIES = ["Python","DSA","Databases","Backend","Kafka","Distributed Systems","DevOps & Cloud","AWS","System Design","Fundamentals","AI & LLMs","Interview Prep","Career","English","Tools","JavaScript","General"];
 export const DAILY_ACTIVITIES = ["DSA practice","Technical concept learning","Hands-on coding","Project development","Revision","Interview preparation"];
 export const JOB_STATUSES = ["Interested","To Apply","Applied","Assessment","Technical Interview","HR Interview","Offer","Rejected","On Hold"];
 export const TOPIC_STATUSES = ["Not Started","In Progress","Completed","Needs Revision"];

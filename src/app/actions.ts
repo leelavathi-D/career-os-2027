@@ -195,3 +195,25 @@ export async function seedMyData(): Promise<ActionResult> {
     return { ok: true as const };
   });
 }
+
+export async function addConcept(topicId: string, title: string): Promise<ActionResult> {
+  return guard(async () => {
+    const t = title.trim();
+    if (!t || t.length > 300) return { ok: false as const, error: "Enter a concept (up to 300 characters)." };
+    const { supabase, user } = await ctx();
+    const { error } = await supabase.from("topic_concepts").insert({ topic_id: topicId, title: t, user_id: user.id });
+    if (error) return { ok: false as const, error: dbError(error) };
+    refresh();
+    return { ok: true as const };
+  });
+}
+
+export async function deleteConcept(id: string): Promise<ActionResult> {
+  return guard(async () => {
+    const { supabase } = await ctx();
+    const { error } = await supabase.from("topic_concepts").delete().eq("id", id);
+    if (error) return { ok: false as const, error: dbError(error) };
+    refresh();
+    return { ok: true as const };
+  });
+}
