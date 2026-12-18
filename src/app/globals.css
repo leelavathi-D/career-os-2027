@@ -1,0 +1,72 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #f6f7fb;
+  --foreground: #0f1222;
+  --card: #ffffff;
+  --muted: #eef0f7;
+  --muted-foreground: #5b6179;
+  --border: #e3e6f0;
+  --primary: #5b5bf0;
+  --primary-2: #8b5cf6;
+  --primary-foreground: #ffffff;
+  --success: #12a150;
+  --warning: #d97706;
+  --danger: #dc2626;
+}
+.dark {
+  --background: #0b0d17;
+  --foreground: #e8eaf6;
+  --card: #131627;
+  --muted: #1b1f35;
+  --muted-foreground: #9aa1c0;
+  --border: #252a45;
+  --primary: #7c7cff;
+  --primary-2: #a78bfa;
+  --primary-foreground: #0b0d17;
+  --success: #34d399;
+  --warning: #fbbf24;
+  --danger: #f87171;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-2: var(--primary-2);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+html { color-scheme: light; }
+html.dark { color-scheme: dark; }
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: none;
+}
+* { border-color: var(--border); }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+dialog { color: inherit; }
+dialog::backdrop { background: rgb(8 10 25 / 0.55); backdrop-filter: blur(2px); }
+
+@keyframes fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.animate-in { animation: fade-up 0.25s ease-out both; }
+@keyframes pop { 0% { transform: scale(.8); opacity: 0 } 60% { transform: scale(1.04) } 100% { transform: scale(1); opacity: 1 } }
+.animate-pop { animation: pop .35s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-in, .animate-pop { animation: none; }
+  * { transition-duration: 0.01ms !important; }
+}
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
